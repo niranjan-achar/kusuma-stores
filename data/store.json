@@ -1,0 +1,324 @@
+{
+  "home": {
+    "announcement": "Handmade with Love ♡",
+    "headline": "Handcrafted\nCrochet Flowers",
+    "subtitle": "That Never Fade...",
+    "intro": "Beautiful handmade creations to add\na touch of love to every moment.",
+    "action": "Shop Now",
+    "collections": "Our Collection",
+    "featured": "Featured Products",
+    "reviews": "Happy Customers",
+    "about": "About Kusuma",
+    "story": "Kusuma is a handmade crochet brand that\nbrings joy through timeless, handcrafted blooms.\nEach piece is lovingly made with care, creativity\nand a whole lot of love.",
+    "more": "From the first loop to the last ribbon, we make each flower by hand. Choose a ready-made bunch or tell us about your favourite colours and the occasion. We’ll help you put together a keepsake that feels like them.",
+    "newsletter": "Stay Connected",
+    "invitation": "Get updates on new collections and special offers!",
+    "thanks": "Thank you for\nbeing a part of our journey"
+  },
+  "images": {
+    "logo": "/art/logo.webp",
+    "foot": "/art/foot.webp",
+    "hero": "/art/hero.webp",
+    "about": "/art/about.webp",
+    "sprig": "/art/sprig.webp",
+    "trim": "/art/trim.webp",
+    "bow": "/art/bow.webp"
+  },
+  "settings": {
+    "email": "",
+    "whatsapp": "",
+    "instagram": "",
+    "youtube": "",
+    "pinterest": "",
+    "shipping": 79,
+    "freeAbove": 999,
+    "lowStock": 3
+  },
+  "policies": [
+    {
+      "name": "Shipping Policy",
+      "text": "We ship within India. Shipping charges are shown before payment. Please contact us before ordering for a specific date."
+    },
+    {
+      "name": "Return Policy",
+      "text": "For a damaged or incorrect order, contact us with your order number and photos so we can help."
+    },
+    {
+      "name": "Terms & Conditions",
+      "text": "Each item is handmade. Colours, sizes and finishing may vary slightly from the photographs."
+    },
+    {
+      "name": "Privacy Policy",
+      "text": "We use your contact and delivery details to process orders and send updates. Contact us to request changes to your information."
+    }
+  ],
+  "testimonials": [
+    {
+      "name": "Sneha Reddy",
+      "text": "Absolutely beautiful\nand so well made! Loved it!",
+      "image": "/art/one.webp",
+      "rating": 5
+    },
+    {
+      "name": "Ananya",
+      "text": "Perfect gift! The quality\nis amazing. Thank you!",
+      "image": "/art/two.webp",
+      "rating": 5
+    },
+    {
+      "name": "Priya Sharma",
+      "text": "Kusuma never disappoints.\nSimply magical!",
+      "image": "/art/three.webp",
+      "rating": 5
+    }
+  ],
+  "categories": [
+    {
+      "name": "Bouquets",
+      "image": "/art/mixed.webp"
+    },
+    {
+      "name": "Keychains",
+      "image": "/art/key.webp"
+    },
+    {
+      "name": "Hair Accessories",
+      "image": "/art/bow.webp"
+    },
+    {
+      "name": "Home Decor",
+      "image": "/art/pot.webp"
+    },
+    {
+      "name": "Gift Hampers",
+      "image": "/art/gift.webp"
+    }
+  ],
+  "products": [
+    {
+      "id": "tulip",
+      "name": "Pink Tulip Bouquet",
+      "category": "Bouquets",
+      "images": [
+        "/art/tulip.webp",
+        "/art/tulip-detail.webp"
+      ],
+      "description": "Soft pink tulips and ivory daisies finished with a blush ribbon.",
+      "published": true,
+      "featured": true,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 699,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        },
+        {
+          "name": "With gift wrap",
+          "price": 769,
+          "compareAt": 0,
+          "stock": 3,
+          "madeToOrder": true
+        }
+      ]
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy Bouquet",
+      "category": "Bouquets",
+      "images": [
+        "/art/daisy.webp",
+        "/art/daisy-detail.webp"
+      ],
+      "description": "A joyful bunch of white daisies with golden centres and a satin bow.",
+      "published": true,
+      "featured": true,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 599,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        },
+        {
+          "name": "With gift wrap",
+          "price": 669,
+          "compareAt": 0,
+          "stock": 3,
+          "madeToOrder": true
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "Sunflower Bunch",
+      "category": "Bouquets",
+      "images": [
+        "/art/sun.webp",
+        "/art/sun-detail.webp"
+      ],
+      "description": "Golden sunflowers with textured centres, tied together with a peach ribbon.",
+      "published": true,
+      "featured": true,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 649,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        },
+        {
+          "name": "With gift wrap",
+          "price": 719,
+          "compareAt": 0,
+          "stock": 3,
+          "madeToOrder": true
+        }
+      ]
+    },
+    {
+      "id": "rose",
+      "name": "Rose Bouquet",
+      "category": "Bouquets",
+      "images": [
+        "/art/rose.webp",
+        "/art/rose-detail.webp"
+      ],
+      "description": "A classic bunch of deep red crochet roses wrapped in kraft paper.",
+      "published": true,
+      "featured": true,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 749,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        },
+        {
+          "name": "With gift wrap",
+          "price": 819,
+          "compareAt": 0,
+          "stock": 3,
+          "madeToOrder": true
+        }
+      ]
+    },
+    {
+      "id": "mixed",
+      "name": "Meadow Bouquet",
+      "category": "Bouquets",
+      "images": [
+        "/art/mixed.webp",
+        "/art/mixed-detail.webp"
+      ],
+      "description": "A mix of coral, pink and cream blooms with delicate green leaves.",
+      "published": true,
+      "featured": false,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 799,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        },
+        {
+          "name": "With gift wrap",
+          "price": 869,
+          "compareAt": 0,
+          "stock": 3,
+          "madeToOrder": true
+        }
+      ]
+    },
+    {
+      "id": "key",
+      "name": "Flower Keychain",
+      "category": "Keychains",
+      "images": [
+        "/art/key.webp",
+        "/art/key-detail.webp"
+      ],
+      "description": "Two crocheted flower charms on a golden ring.",
+      "published": true,
+      "featured": false,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 199,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        }
+      ]
+    },
+    {
+      "id": "bow",
+      "name": "Blush Bow Clip",
+      "category": "Hair Accessories",
+      "images": [
+        "/art/bow.webp",
+        "/art/bow-detail.webp"
+      ],
+      "description": "A soft pink crochet bow on a hair clip.",
+      "published": true,
+      "featured": false,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 249,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        }
+      ]
+    },
+    {
+      "id": "pot",
+      "name": "Potted Blooms",
+      "category": "Home Decor",
+      "images": [
+        "/art/pot.webp",
+        "/art/pot-detail.webp"
+      ],
+      "description": "Three cheerful pink flowers in a little crocheted pot.",
+      "published": true,
+      "featured": false,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 449,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        }
+      ]
+    },
+    {
+      "id": "gift",
+      "name": "Crochet Gift Hamper",
+      "category": "Gift Hampers",
+      "images": [
+        "/art/gift.webp",
+        "/art/gift-detail.webp"
+      ],
+      "description": "A gift box with a handmade flower keychain and bow clip.",
+      "published": true,
+      "featured": false,
+      "variants": [
+        {
+          "name": "Standard",
+          "price": 1099,
+          "compareAt": 0,
+          "stock": 10,
+          "madeToOrder": false
+        }
+      ]
+    }
+  ],
+  "coupons": []
+}
