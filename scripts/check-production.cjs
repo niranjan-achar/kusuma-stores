@@ -9,6 +9,33 @@ Object.assign(process.env, {
   SUPABASE_DB_URL: '',
 })
 const app = require('next')({ dev: false, hostname: '127.0.0.1' })
+async function checkBag(origin) {
+  const { chromium } = require('@playwright/test')
+  const browser=await chromium.launch({channel:'chrome'})
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:840}})
+    page.setDefaultTimeout(12000)
+    await page.goto(origin,{waitUntil:'networkidle'})
+    for (const name of ['Rose Bouquet','Sunflower Bunch']) {
+      await page.locator('article').filter({hasText:name}).getByRole('button',{name:'Add to Cart'}).click()
+    }
+    await page.locator('.floating-bag').click()
+    await page.getByText('Estimated total').waitFor()
+    assert.equal(await page.locator('.bag-totals strong').textContent(),'₹1,398')
+    await page.getByPlaceholder('Coupon code').waitFor()
+    await page.waitForTimeout(450)
+    await page.screenshot({path:'.local/bag-estimate.png'})
+    await page.getByRole('button',{name:'Checkout',exact:true}).click()
+    await page.getByText('Your order',{exact:true}).waitFor()
+    assert.deepEqual((await page.locator('.bag-line strong').allTextContents()).sort(),['₹649','₹749'])
+    await page.getByRole('button',{name:'Retry checkout',exact:true}).click()
+    await page.getByRole('button',{name:'Retry checkout',exact:true}).waitFor()
+    assert.equal(await page.getByRole('button',{name:/Proceed to payment/}).count(),0)
+    console.log('Estimated bag and checkout retry passed')
+  }finally{
+    await browser.close()
+  }
+}
 async function check() {
   await app.prepare()
   const server = http.createServer(app.getRequestHandler())
@@ -39,6 +66,7 @@ async function check() {
       }
       console.log('Read-only production page passed', path)
     }
+    if(process.argv.includes('--browser')) await checkBag(origin)
   } finally {
     server.close()
     await app.close()

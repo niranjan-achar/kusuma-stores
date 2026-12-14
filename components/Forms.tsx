@@ -1,9 +1,17 @@
 'use client'
-import { useState, useEffect, useRef, type FormEvent } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  useTransition,
+  type FormEvent,
+} from 'react'
+import { useRouter } from 'next/navigation'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { auth, message, request } from '@/lib/client'
 import {
   Address,
+  calculate,
   maxQuantity,
   money,
   Order,
@@ -489,7 +497,9 @@ export function Cart({
   const [code, coupon] = useState(''),
     [entry, type] = useState(''),
     [quote, price] = useState<Quote>(),
-    [stage, step] = useState<'bag' | 'delivery' | 'review'>('bag'),
+    [stage, step] = useState<'bag' | 'checkout'>('bag'),
+    [attempt, retry] = useState(0),
+    [quoteError, setQuoteError] = useState(''),
     [gift, setGift] = useState(''),
     [whatsapp, setWhatsapp] = useState(false),
     [selected, selectAddress] = useState(0),
@@ -500,6 +510,14 @@ export function Cart({
     [proof, setProof] = useState<{ phone: string; until: number }>()
   const verified = proof?.phone === address.phone && proof.until > Date.now()
   const smsRequired = otp || !(testMode && payments)
+  const router = useRouter()
+  const [refreshing, refresh] = useTransition()
+  function reconnect() {
+    refresh(() => {
+      retry((n) => n + 1)
+      router.refresh()
+    })
+  }
   useEffect(() => {
     if (!proof) return
     if (address.phone !== proof.phone) {
@@ -524,6 +542,7 @@ export function Cart({
   useEffect(() => {
     let active = true
     price(undefined)
+    setQuoteError('')
     say('')
     if (lines.length && !offline)
       request<Quote>('quote', { lines, code })
@@ -531,12 +550,12 @@ export function Cart({
           if (active) price(r)
         })
         .catch((e) => {
-          if (active) say(message(e))
+          if (active) setQuoteError(message(e))
         })
     return () => {
       active = false
     }
-  }, [lines, code, offline])
+  }, [lines, code, offline, attempt, stage])
   useEffect(() => {
     if (offline) return
     auth
@@ -563,12 +582,22 @@ export function Cart({
         </Link>
       </div>
     )
+  let totals = offline ? undefined : quote
+  let estimateError = ''
+  if (!totals) {
+    try {
+      totals = calculate({ ...s, coupons: [] }, lines, '')
+    } catch (error) {
+      estimateError = message(error)
+    }
+  }
+  const ready = !offline && payments && !!quote && !quoteError
   function purchase() {
     if (
-      !payments ||
+      !ready ||
       !quote ||
       busy ||
-      stage !== 'review' ||
+      stage !== 'checkout' ||
       (smsRequired && !verified)
     )
       return
@@ -653,92 +682,91 @@ export function Cart({
   }
   return (
     <div className="stack bag" ref={content}>
-      {stage === 'review' && (
-        <>
+      {stage === 'checkout' && (
+        <div className="row justify-between">
           <h3 data-title tabIndex={-1}>
-            Review your order
+            Your order
           </h3>
-          <div className="delivery-summary">
-            <strong>{address.name}</strong>
-            <p>
-              {address.street}, {address.city}, {address.state} – {address.pin}
-            </p>
-            <p>
-              +91 {address.phone} · {email}
-            </p>
-            {gift && (
-              <p className="whitespace-pre-line">Gift message — {gift}</p>
-            )}
-            {whatsapp && <p>WhatsApp updates enabled</p>}
-            <button
-              className="text-link"
-              disabled={busy}
-              onClick={() => step('delivery')}
-            >
-              Edit delivery details
-            </button>
-          </div>
-        </>
+          <button
+            type="button"
+            className="text-link"
+            disabled={busy}
+            onClick={() => step('bag')}
+          >
+            Edit bag
+          </button>
+        </div>
       )}
-      {stage !== 'delivery' &&
-        lines.map((l) => {
-          const p = s.products.find((p) => p.id === l.id),
-            v = p?.variants.find((x) => x.name === l.variant)
-          return (
-            <div className="row bag-line" key={l.id + l.variant}>
-              {p && <Image src={p.images[0]} width={58} height={58} alt="" />}
-              <div className="flex-1">
-                {p?.name || 'Removed product'}
-                <small className="block">
-                  {l.variant} · {v ? money(v.price) : 'Unavailable'}
-                </small>
-              </div>
-              {stage === 'review' ? (
-                <span>× {l.quantity}</span>
-              ) : (
-                <>
-                  <button
-                    aria-label="Decrease"
-                    onClick={() => change({ ...l, quantity: l.quantity - 1 })}
-                  >
-                    <Minus />
-                  </button>
-                  {l.quantity}
-                  <button
-                    aria-label="Increase"
-                    disabled={!v || l.quantity >= maxQuantity(v)}
-                    onClick={() => change({ ...l, quantity: l.quantity + 1 })}
-                  >
-                    <Plus />
-                  </button>
-                  <button
-                    aria-label="Remove"
-                    onClick={() => change({ ...l, quantity: 0 })}
-                  >
-                    <Trash2 />
-                  </button>
-                </>
-              )}
+      {lines.map((l, i) => {
+        const p = s.products.find((p) => p.id === l.id),
+          v = p?.variants.find((x) => x.name === l.variant)
+        const unitPrice = totals?.items[i]?.price ?? v?.price
+        return (
+          <div className="row bag-line" key={l.id + ':' + l.variant}>
+            {p && <Image src={p.images[0]} width={58} height={58} alt="" />}
+            <div className="flex-1">
+              {totals?.items[i]?.name || p?.name || 'Removed product'}
+              <small className="block">
+                {l.variant} ·{' '}
+                {unitPrice === undefined
+                  ? 'No longer listed'
+                  : money(unitPrice)}
+                {stage === 'checkout' && ' × ' + l.quantity}
+              </small>
             </div>
-          )
-        })}
-      {stage === 'bag' && !offline && (
+            {stage === 'checkout' ? (
+              <strong>
+                {unitPrice !== undefined && money(unitPrice * l.quantity)}
+              </strong>
+            ) : (
+              <>
+                <button
+                  aria-label="Decrease"
+                  onClick={() => change({ ...l, quantity: l.quantity - 1 })}
+                >
+                  <Minus />
+                </button>
+                {l.quantity}
+                <button
+                  aria-label="Increase"
+                  disabled={!v || l.quantity >= maxQuantity(v)}
+                  onClick={() => change({ ...l, quantity: l.quantity + 1 })}
+                >
+                  <Plus />
+                </button>
+                <button
+                  aria-label="Remove"
+                  onClick={() => change({ ...l, quantity: 0 })}
+                >
+                  <Trash2 />
+                </button>
+              </>
+            )}
+          </div>
+        )
+      })}
+      {stage === 'bag' && (
         <form
-          className="row"
+          className="row coupon"
           onSubmit={(e) => {
             e.preventDefault()
-            coupon(entry.trim())
+            coupon(entry.trim().toUpperCase())
+            if (offline) reconnect()
+            else if (code === entry.trim().toUpperCase()) retry((n) => n + 1)
           }}
         >
           <input
             className="flex-1 min-w-0"
+            aria-label="Coupon code"
             value={entry}
+            maxLength={40}
             onChange={(e) => type(e.target.value)}
             placeholder="Coupon code"
           />
-          <button>Apply</button>
+          <button disabled={!entry.trim() || refreshing}>Apply</button>
           {code && (
             <button
+              className="text-link basis-full text-left"
               type="button"
               onClick={() => {
                 coupon('')
@@ -750,38 +778,55 @@ export function Cart({
           )}
         </form>
       )}
-      {quote && stage !== 'delivery' && (
-        <div>
-          <p>
-            Subtotal {money(quote.subtotal)} · Delivery {money(quote.shipping)}{' '}
-            · Savings {money(quote.discount)}
-          </p>
-          <h3>Total {money(quote.total)}</h3>
+      {totals && (
+        <div className="bag-totals" aria-live="polite">
+          <div>
+            <span>Subtotal</span>
+            <span>{money(totals.subtotal)}</span>
+          </div>
+          <div>
+            <span>Delivery</span>
+            <span>{totals.shipping ? money(totals.shipping) : 'Free'}</span>
+          </div>
+          {totals.discount > 0 && (
+            <div className="text-green-800">
+              <span>Coupon savings</span>
+              <span>−{money(totals.discount)}</span>
+            </div>
+          )}
+          <h3>
+            <span>{offline || quoteError ? 'Estimated total' : 'Total'}</span>{' '}
+            <strong>{money(totals.total)}</strong>
+          </h3>
         </div>
       )}
-      {offline ? (
-        <p className="delivery-summary">
-          Checkout is temporarily unavailable. Your bag is saved on this device.
-        </p>
-      ) : stage === 'bag' ? (
+      {(quoteError || estimateError || (offline && code)) && (
+        <output aria-live="polite">
+          {quoteError ||
+            estimateError ||
+            'We’ll check your coupon when the store reconnects. No discount has been applied yet.'}
+        </output>
+      )}
+      {stage === 'bag' ? (
         <button
-          className="pill"
-          onClick={() => step('delivery')}
-          disabled={!quote}
+          className="pill checkout-action"
+          onClick={() => {
+            step('checkout')
+            if (offline) reconnect()
+          }}
+          disabled={!totals || refreshing}
         >
           Checkout
         </button>
-      ) : stage === 'delivery' ? (
+      ) : (
         <form
           className="stack"
           onSubmit={(e) => {
             e.preventDefault()
-            if (quote) step('review')
+            purchase()
           }}
         >
-          <h3 data-title tabIndex={-1}>
-            Delivery within India
-          </h3>
+          <h3>Delivery within India</h3>
           {addresses.length > 0 && (
             <select
               aria-label="Saved addresses"
@@ -829,28 +874,10 @@ export function Cart({
               Send order updates to this number on WhatsApp
             </label>
           )}
-          <div className="row justify-between">
-            <button type="button" onClick={() => step('bag')}>
-              Back to bag
-            </button>
-            <button type="submit" className="pill" disabled={!quote || busy}>
-              Proceed to review
-            </button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <button
-            className="text-link"
-            disabled={busy}
-            onClick={() => step('bag')}
-          >
-            Edit bag
-          </button>
           {testMode && payments && (
             <small>Razorpay test mode · No real money will be charged.</small>
           )}
-          {!busy && (
+          {ready && !busy && (
             <PhoneCheck
               enabled={otp}
               testing={!smsRequired}
@@ -864,21 +891,36 @@ export function Cart({
               }
             />
           )}
-          {payments ? (
-            <button
-              className="pill"
-              onClick={purchase}
-              disabled={!quote || busy || (smsRequired && !verified)}
-            >
-              Pay {quote && money(quote.total)} with Razorpay
-            </button>
+          {offline || quoteError || !payments ? (
+            <div className="stack" role="status">
+              <p>
+                {offline || quoteError
+                  ? 'We need to confirm prices and stock before payment. Your bag is saved.'
+                  : 'The store cannot accept payments right now. Your bag is saved.'}
+              </p>
+              <button
+                type="button"
+                className="pill checkout-action"
+                disabled={refreshing}
+                onClick={reconnect}
+              >
+                {refreshing ? 'Checking…' : 'Retry checkout'}
+              </button>
+            </div>
           ) : (
-            <p className="delivery-summary" role="status">
-              Online payment is unavailable. Your items are saved in the bag. No
-              order has been placed.
-            </p>
+            <button
+              type="submit"
+              className="pill checkout-action"
+              disabled={!ready || busy || (smsRequired && !verified)}
+            >
+              {busy
+                ? 'Processing…'
+                : !quote
+                  ? 'Checking total…'
+                  : 'Proceed to payment · ' + money(quote.total)}
+            </button>
           )}
-        </>
+        </form>
       )}
       {note}
     </div>

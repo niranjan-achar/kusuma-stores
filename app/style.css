@@ -196,23 +196,22 @@ nav {
 }
 .added-toast {
   position: fixed;
-  bottom: calc(5.4rem + env(safe-area-inset-bottom));
-  right: 1.25rem;
-  z-index: 7;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max-content;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.7rem 1.1rem;
+  padding: 0.85rem 1.35rem;
   pointer-events: none;
   border-radius: 1rem;
-  border: 1px solid #dcbaba;
-  background: var(--paper);
-  color: var(--wine);
-  font-size: 15px;
-  box-shadow: 0 5px 20px #55122924;
-}
-.panel .added-toast {
-  bottom: 1.25rem;
+  border: 1px solid #317b4b;
+  background: #19603b;
+  color: white;
+  font-size: 16px;
+  box-shadow: 0 5px 20px #153b2a3b;
 }
 .phone-check {
   display: flex;
@@ -943,15 +942,46 @@ label:has(> :required)::before,
 .bag-line button {
   padding: 0.16em;
 }
-.delivery-summary {
-  padding: 1em;
-  border: 1px solid #e2ccbf;
-  border-radius: 0.7em;
-  background: #fdf1ea;
-  overflow-wrap: anywhere;
+.bag-totals {
+  display: grid;
+  gap: 0.35em;
+  border-top: 1px solid var(--edge);
+  padding-top: 0.85em;
+  font-variant-numeric: tabular-nums;
 }
-.delivery-summary button {
-  margin-top: 0.6em;
+.bag-totals > div,
+.bag-totals h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+.bag-totals h3 {
+  padding-top: 0.55em;
+  border-top: 1px solid #ead7cc;
+  margin-top: 0.2em;
+  font-size: 1.25em;
+  color: var(--wine);
+}
+.bag .checkout-action {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.bag .coupon {
+  gap: 0.6em;
+}
+.bag .coupon button {
+  color: var(--wine);
+  font-weight: 600;
+  padding: 0.6em;
+}
+.bag .coupon .text-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+.bag-line > div {
+  overflow-wrap: anywhere;
 }
 .bag h3:focus {
   outline: 0;

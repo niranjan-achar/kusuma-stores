@@ -39,6 +39,21 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
     await btn('Add to Cart').click()
     const toast = page.getByText('Added to cart', { exact: true })
     await toast.waitFor()
+    async function assertCenteredToast() {
+      await page.waitForTimeout(370)
+      const box = await toast.boundingBox()
+      const screen = page.viewportSize()
+      assert(
+        box &&
+          Math.abs(box.x + box.width / 2 - screen.width / 2) < 2 &&
+          Math.abs(box.y + box.height / 2 - screen.height / 2) < 2,
+      )
+      assert.equal(
+        await toast.evaluate((el) => getComputedStyle(el).backgroundColor),
+        'rgb(25, 96, 59)',
+      )
+    }
+    await assertCenteredToast()
     assert.equal(await counts.count(), 1)
     assert.match(
       await counts.textContent(),
@@ -48,11 +63,15 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
     await toast.waitFor({ state: 'hidden', timeout: 3200 })
     assert.equal(await page.locator('dialog[open]').count(), 0)
     await btn('Open shopping bag, 1 item').click()
-    await page.getByText('Total ₹778').waitFor()
+    await page.locator('.bag-totals h3 strong').getByText('₹778').waitFor()
     assert.equal(await page.locator('.phone-check').count(), 0)
     await page.screenshot({ path: '.local/bag.png' })
+    await page.getByPlaceholder('Coupon code').fill('INVALID-UI-TEST')
+    await btn('Apply').click()
+    await page.getByText(/coupon is invalid/i).waitFor()
+    await btn('Remove INVALID-UI-TEST').click()
     await btn('Increase').click()
-    await page.getByText('Total ₹1,398', { exact: true }).waitFor()
+    await page.locator('.bag-totals h3 strong').getByText('₹1,398').waitFor()
     assert.match(await counts.textContent(), /^2 in bag/)
     await btn('Close').click()
     await page.setViewportSize({ width: 360, height: 780 })
@@ -65,8 +84,8 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
     await page.screenshot({ path: '.local/product-count.png' })
     await btn('Open shopping bag, 2 items').click()
     await btn('Checkout').click()
-    assert.equal(await page.locator('.phone-check').count(), 0)
-    await btn('Proceed to review').click()
+    await page.locator('.bag-line strong').getByText('₹1,398').waitFor()
+    await page.getByText('Delivery within India').waitFor()
     assert((await page.locator('dialog input:invalid').count()) > 0)
     await page.setViewportSize({ width: 390, height: 844 })
     for (const [name, value] of Object.entries({
@@ -81,28 +100,32 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
     })) {
       await page.locator('dialog [name=' + name + ']').fill(value)
     }
+    await page.locator('dialog').evaluate((el) => (el.scrollTop = 0))
     await page.screenshot({ path: '.local/delivery.png' })
-    await btn('Proceed to review').click()
-    await btn('Generate OTP').waitFor()
-    assert.match(
-      await page.locator('.phone-check').textContent(),
-      /\+91 9000000000/,
-    )
+    const pay = page.getByRole('button', { name: /Proceed to payment/ })
     if (
       process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_') &&
       process.env.RAZORPAY_KEY_SECRET &&
       process.env.RAZORPAY_WEBHOOK_SECRET
     ) {
-      await page.getByRole('button', { name: /Pay .* with Razorpay/ }).waitFor()
-    } else await page.getByText(/Online payment is unavailable/).waitFor()
+      await btn('Generate OTP').waitFor()
+      assert.match(
+        await page.locator('.phone-check').textContent(),
+        /\+91 9000000000/,
+      )
+      await pay.scrollIntoViewIfNeeded()
+    } else await btn('Retry checkout').waitFor()
     await page.screenshot({ path: '.local/review.png' })
-    await page.getByText(/Gift message — Happy birthday/).waitFor()
-    await btn('Edit delivery details').click()
+    await btn('Edit bag').click()
+    await btn('Checkout').click()
+    assert.equal(
+      await page.locator('dialog textarea[name=gift]').inputValue(),
+      'Happy birthday!',
+    )
     assert.equal(
       await page.locator('dialog input[name=name]').inputValue(),
       'Test Customer',
     )
-    await btn('Proceed to review').click()
     if (await page.getByText(/Razorpay test mode/).isVisible()) {
       // Browser-only receipt rendering check. Never start a gateway order or load its SDK.
       const receipt = {
@@ -127,7 +150,7 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
           }
         }
       })
-      await page.getByRole('button', { name: /Pay .* with Razorpay/ }).click()
+      await pay.click()
       await page.getByText('Test order confirmed!', { exact: true }).waitFor()
       await page.waitForFunction(
         () =>
@@ -192,6 +215,7 @@ assert(!process.env.POSTGRES_URL && !process.env.SUPABASE_DB_URL)
     await btn('Wishlist').click()
     await page.locator('dialog article').waitFor()
     await page.locator('dialog article button.pill').click()
+    await assertCenteredToast()
     await page.getByRole('dialog', { name: 'Wishlist' }).waitFor()
     await btn('Open shopping bag, 4 items').waitFor()
     if (process.env.KUSUMA_STOREFRONT_ONLY === '1') {

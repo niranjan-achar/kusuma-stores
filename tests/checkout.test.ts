@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { embedded, readPublic } from '../lib/db'
+import { calculate } from '../lib/model'
 import { limitBucket, sign } from '../lib/security'
 import { consumePhone, sendOtp, verifyOtp } from '../lib/phone'
 import { lockOrder, place, verify, webhook } from '../lib/orders'
@@ -27,6 +28,28 @@ test('database failure still gives a public catalogue without payment or coupon 
       data.store.products.every((p) => p.published),
   )
   assert(!('coupons' in data.store))
+  const estimate = calculate(
+    { ...data.store, coupons: [] },
+    [
+      { id: 'rose', variant: 'Standard', quantity: 1 },
+      { id: 'sun', variant: 'Standard', quantity: 1 },
+    ],
+    '',
+  )
+  assert.equal(estimate.total, 1398)
+  assert.equal(estimate.shipping, 0)
+})
+
+test('a reviews outage leaves the catalogue connected', async (t) => {
+  const db = await embedded()
+  shared.kusumaDB = Promise.resolve(db)
+  t.after(() => {
+    delete shared.kusumaDB
+  })
+  await db.query('drop table boutique.reviews')
+  const data = await readPublic()
+  assert(!data.offline)
+  assert.deepEqual(data.reviews, [])
 })
 
 test('mobile proof is bound to one phone and one successful reservation', async (t) => {

@@ -97,9 +97,15 @@ export async function readPublic() {
   try {
     const { query } = await database()
     content = (await readStore(query)).content
-    reviews = await query<Review>(
-      'select id,product,name,rating,body,reply,approved from boutique.reviews where approved order by created desc',
-    )
+    try {
+      reviews = await query<Review>(
+        'select id,product,name,rating,body,reply,approved from boutique.reviews where approved order by created desc',
+      )
+    } catch {
+      console.error(
+        'Could not load customer reviews. Check the reviews migration.',
+      )
+    }
   } catch (error) {
     offline = true
     console.error(
