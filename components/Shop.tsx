@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from 'react'
 import { motion, MotionConfig } from 'framer-motion'
 import {
   ArrowRight,
+  CheckCircle2,
   ChevronDown,
   Heart,
   Menu,
@@ -120,6 +121,9 @@ type Props = {
   page: string
   id?: string
   payments: boolean
+  otp: boolean
+  testMode: boolean
+  offline: boolean
   notifications: boolean
 }
 export default function Shop({
@@ -128,6 +132,9 @@ export default function Shop({
   page,
   id,
   payments,
+  otp,
+  testMode,
+  offline,
   notifications,
 }: Props) {
   const { home: h, settings: t, images: a } = s
@@ -141,6 +148,20 @@ export default function Shop({
     [stock, filter] = useState(false)
   const product = s.products.find((p) => p.id === id)
   const count = bag.lines.reduce((sum, line) => sum + line.quantity, 0)
+  const [added, announce] = useState(0)
+  const removal = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(removal.current), [])
+  const toast = added > 0 && (
+    <motion.div
+      key={added}
+      role="status"
+      className="added-toast"
+      initial={{ y: 8, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+    >
+      <CheckCircle2 /> Added to cart
+    </motion.div>
+  )
   const saved = s.products.filter((p) => bag.saved.includes(p.id))
   const [option, choose] = useState(''),
     [photo, show] = useState(0)
@@ -161,21 +182,36 @@ export default function Shop({
     }
   }, [router, page, id])
   function addButton(p: Product, v = first(p)) {
+    const productCount = bag.lines.reduce(
+      (sum, line) => (line.id === p.id ? sum + line.quantity : sum),
+      0,
+    )
     const quantity =
       bag.lines.find((line) => line.id === p.id && line.variant === v.name)
         ?.quantity ?? 0
     const full = quantity >= maxQuantity(v)
     return (
-      <button
-        className="pill"
-        disabled={full}
-        onClick={() =>
-          bag.change({ id: p.id, variant: v.name, quantity: quantity + 1 })
-        }
-      >
-        {!available(v) ? 'Sold out' : full ? 'Limit reached' : 'Add to Cart'}{' '}
-        <ShoppingCart />
-      </button>
+      <div className="cart-action">
+        <button
+          className="pill"
+          disabled={full}
+          onClick={() => {
+            bag.change({ id: p.id, variant: v.name, quantity: quantity + 1 })
+            clearTimeout(removal.current)
+            announce((n) => n + 1)
+            removal.current = setTimeout(() => announce(0), 2000)
+          }}
+        >
+          {!available(v) ? 'Sold out' : full ? 'Limit reached' : 'Add to Cart'}{' '}
+          <ShoppingCart />
+        </button>
+        {productCount > 0 && (
+          <span className="product-count">
+            {productCount}
+            <span className="sr-only"> in bag for {p.name}</span>
+          </span>
+        )}
+      </div>
     )
   }
   function save(p: Product) {
@@ -433,6 +469,7 @@ export default function Shop({
         <span className="sr-only" role="status">
           Shopping bag, {countLabel}
         </span>
+        {!panel && toast}
         {count > 0 && !panel && (
           <motion.button
             className="floating-bag"
@@ -621,10 +658,12 @@ export default function Shop({
                     {r.reply && <p>Kusuma replied “{r.reply}”</p>}
                   </blockquote>
                 ))}
-                <ReviewForm
-                  id={product.id}
-                  account={() => open('My account')}
-                />
+                {!offline && (
+                  <ReviewForm
+                    id={product.id}
+                    account={() => open('My account')}
+                  />
+                )}
               </section>
             )
           )}
@@ -636,7 +675,11 @@ export default function Shop({
               <h2>{h.newsletter}</h2>
               <p>{h.invitation}</p>
             </div>
-            <Newsletter />
+            {offline ? (
+              <p>Subscriptions are temporarily unavailable.</p>
+            ) : (
+              <Newsletter />
+            )}
             <Image src={a.trim} alt="" width={400} height={210} />
           </section>
         )}
@@ -694,10 +737,18 @@ export default function Shop({
               ) : null
             }
           >
+            {(panel === 'Wishlist' || panel === 'Search') && toast}
             {panel === 'Shopping bag' ? (
-              <Cart {...{ s, payments, notifications }} />
+              <Cart
+                {...{ s, payments, notifications, otp, testMode, offline }}
+                close={() => open('')}
+              />
             ) : panel === 'My account' ? (
-              <Account />
+              offline ? (
+                <p>Account access is temporarily unavailable.</p>
+              ) : (
+                <Account />
+              )
             ) : panel === 'Search' ? (
               catalogue()
             ) : panel === 'Collections' ? (
@@ -725,7 +776,11 @@ export default function Shop({
                 {wa}
                 {t.email && <a href={'mailto:' + t.email}>{t.email}</a>}
                 {panel === 'Contact' && custom}
-                <Enquiry custom={panel !== 'Contact'} />
+                {offline ? (
+                  <p>Enquiries are temporarily unavailable.</p>
+                ) : (
+                  <Enquiry custom={panel !== 'Contact'} />
+                )}
               </div>
             ) : (
               <p className="whitespace-pre-line">

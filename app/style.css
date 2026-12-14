@@ -182,12 +182,93 @@ nav {
   padding-right: 0.4em;
 }
 .tools svg {
-  stroke-width: 1.3;
+  stroke-width: 1.55;
   width: 1em;
   height: 1em;
 }
 .tools button {
   position: relative;
+}
+.tools button::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.added-toast {
+  position: fixed;
+  bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  right: 1.25rem;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 1.1rem;
+  pointer-events: none;
+  border-radius: 1rem;
+  border: 1px solid #dcbaba;
+  background: var(--paper);
+  color: var(--wine);
+  font-size: 15px;
+  box-shadow: 0 5px 20px #55122924;
+}
+.panel .added-toast {
+  bottom: 1.25rem;
+}
+.phone-check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72em;
+  padding: 0.95em;
+  border: 1px solid #e0cabb;
+  border-radius: 0.8em;
+  background: #fff5ef;
+}
+.phone-check input {
+  display: block;
+}
+.phone-check .row input {
+  width: 100%;
+  min-width: 0;
+}
+.phone-check .verified {
+  color: #36592b;
+  font-weight: 600;
+}
+.phone-check small {
+  font-size: 0.86em;
+}
+.order-confirmation {
+  text-align: center;
+  align-items: center;
+  overflow-wrap: anywhere;
+  padding: 1.2rem 0.5rem 1.5rem;
+}
+.order-confirmation code {
+  font-size: 0.85em;
+}
+.order-confirmation p {
+  max-width: 100%;
+}
+.celebrate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 9rem;
+}
+.celebrate i {
+  position: absolute;
+  width: 7px;
+  height: 13px;
+  border-radius: 60% 15%;
+}
+.celebrate > div {
+  background: var(--blush);
+  border: 1px solid #ebb3bd;
+  border-radius: 50%;
+  padding: 1.2rem;
+  font-size: 2.2rem;
+  color: var(--wine);
 }
 .tools i {
   position: absolute;
@@ -436,9 +517,35 @@ del {
   color: #876d68;
   font-weight: 400;
 }
-.cards .pill {
+.cart-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 0.45em;
+  max-width: 100%;
+}
+.product-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding-inline: 0.3em;
+  border-radius: 1em;
+  border: 1px solid #dba2ac;
+  background: var(--blush);
+  color: var(--wine);
+  font:
+    600 1em/1 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+.cards .cart-action {
+  align-self: center;
   font-size: 1.15em;
   margin-top: 0.4em;
+}
+.cards .pill {
   padding: 0.5em 1.25em;
 }
 #reviews {
@@ -880,8 +987,8 @@ output {
     width: clamp(136px, 29vw, 179px);
   }
   .tools {
-    font-size: 19px;
-    gap: clamp(9px, 3.6vw, 17px);
+    font-size: clamp(21px, 5.9vw, 25px);
+    gap: clamp(10px, 3.35vw, 17px);
     padding: 0;
   }
   .mobile {
@@ -1005,9 +1112,17 @@ output {
   .catalog .product-photo {
     aspect-ratio: 1.25;
   }
-  .cards .pill {
+  .cards .cart-action {
     font-size: 1.23em;
+  }
+  .cards .pill {
     padding: 0.72em 1.25em;
+  }
+  .cards .cart-action:has(.product-count) .pill {
+    padding-inline: 0.75em;
+  }
+  .panel .cart-action:has(.product-count) svg {
+    display: none;
   }
   .praise {
     grid-template-columns: 1fr;
@@ -1210,8 +1325,8 @@ footer img,
     width: min(33em, 38%);
   }
   .tools {
-    font-size: clamp(18px, 1.8vw, 25px);
-    gap: 0.86em;
+    font-size: clamp(21px, 2.1vw, 29px);
+    gap: 0.76em;
   }
   nav {
     gap: 2.18em;
@@ -1279,8 +1394,8 @@ footer img,
     padding: 0.7em 1em;
   }
   .tools {
-    font-size: 18px;
-    gap: 0.55em;
+    font-size: 21px;
+    gap: 0.48em;
   }
   header > a {
     width: 122px;

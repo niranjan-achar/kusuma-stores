@@ -53,7 +53,11 @@ export type Order = {
   whatsapp: boolean
 }
 export const money = (n: number) =>
-  '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 2 })
+  '₹' +
+  n.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
 export const available = (v: Variant) => v.madeToOrder || v.stock > 0
 export const first = (p: Product) =>
   p.variants.find(

@@ -4,7 +4,20 @@ import { manage, upload, media } from '@/lib/admin'
 import { database, readStore } from '@/lib/db'
 import { calculate, Problem } from '@/lib/model'
 import * as schema from '@/lib/schema'
-import { maintain, place, verify, webhook } from '@/lib/orders'
+import {
+  maintain,
+  place,
+  verify,
+  webhook,
+  deliverNotifications,
+} from '@/lib/orders'
+import { sendOtp, verifyOtp } from '@/lib/phone'
+import { after } from 'next/server'
+function deliverAfterResponse() {
+  after(async () => {
+    await deliverNotifications()
+  })
+}
 type Context = { params: Promise<{ action: string }> }
 const json = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -35,13 +48,16 @@ export async function POST(req: Request, ctx: Context) {
         await req.text(),
         req.headers.get('x-razorpay-signature') || '',
       )
+      deliverAfterResponse()
       return json({ ok: true })
     }
     const origin =
-      process.env.SITE_URL ||
+      process.env.SITE_URL?.replace(/\/$/, '') ||
       (process.env.NODE_ENV === 'development'
         ? 'http://' + req.headers.get('host')
-        : new URL(req.url).origin)
+        : process.env.VERCEL
+          ? 'https://' + req.headers.get('host')
+          : new URL(req.url).origin)
     if (req.headers.get('origin') !== origin)
       return json({ error: 'Invalid origin' }, 403)
     if (action === 'upload') {
@@ -72,19 +88,40 @@ export async function POST(req: Request, ctx: Context) {
       if (!(await admin()))
         return json({ error: 'Your session ended. Sign in again.' }, 401)
       if (action === 'media') return json(await media(body))
-      return json(await manage(action, body))
+      const updated = await manage(action, body)
+      if (action === 'order') deliverAfterResponse()
+      return json(updated)
     } else {
       await limit(
         req,
         action,
         action === 'quote'
           ? 240
-          : ['subscribe', 'checkout', 'enquiry'].includes(action)
+          : [
+                'subscribe',
+                'checkout',
+                'enquiry',
+                'otp-send',
+                'otp-verify',
+              ].includes(action)
             ? 10
             : 60,
       )
       const { query: q } = await database()
       switch (action) {
+        case 'otp-send': {
+          await sendOtp(schema.address.shape.phone.parse(body?.phone))
+          break
+        }
+        case 'otp-verify': {
+          const { phone, code } = z
+            .object({
+              phone: schema.address.shape.phone,
+              code: z.string().regex(/^\d{6}$/),
+            })
+            .parse(body)
+          return json(await verifyOtp(phone, code))
+        }
         case 'track': {
           const { id, email } = z
             .object({ id: z.uuid(), email: schema.email })
@@ -171,6 +208,7 @@ on conflict do nothing returning id`,
             })
             .parse(body)
           await verify(v.id, v.razorpay_payment_id, v.razorpay_signature)
+          deliverAfterResponse()
           break
         }
         default:

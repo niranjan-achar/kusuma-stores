@@ -3,6 +3,10 @@ import type { PGlite } from '@electric-sql/pglite'
 import { readFile } from 'node:fs/promises'
 import seed from '@/data/store.json'
 import type { Review, Store } from './model'
+const connectionString =
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  process.env.SUPABASE_DB_URL
 export type Query = <T = Record<string, unknown>>(
   text: string,
   values?: unknown[],
@@ -16,7 +20,7 @@ const globalDB = globalThis as typeof globalThis & {
 }
 export function local() {
   return (
-    !process.env.DATABASE_URL &&
+    !connectionString &&
     process.env.LOCAL_DATABASE === '1' &&
     process.env.NODE_ENV !== 'production'
   )
@@ -40,16 +44,22 @@ export async function embedded(path?: string): Promise<Database> {
       JSON.stringify(seed),
     ])
   }
+  await db.exec(
+    await readFile(
+      process.cwd() + '/supabase/migrations/003_phone.sql',
+      'utf8',
+    ),
+  )
   return { query, transaction: (fn) => db.transaction((tx) => fn(wrap(tx))) }
 }
 async function connect(): Promise<Database> {
   if (local()) return embedded('./.local/postgres')
-  if (!process.env.DATABASE_URL) throw Error('DATABASE_URL is required')
-  const sql = postgres(process.env.DATABASE_URL, {
+  if (!connectionString) throw Error('DATABASE_URL is required')
+  const sql = postgres(connectionString, {
     prepare: false,
     max: 4,
     ssl: 'verify-full',
-    connect_timeout: 10,
+    connect_timeout: 5,
     idle_timeout: 20,
   })
   const wrap =
@@ -81,26 +91,58 @@ export async function writeStore(q: Query, store: Store) {
   ])
 }
 export async function readPublic() {
-  const { query } = await database()
-  const { content } = await readStore(query)
+  let content: Store = seed,
+    reviews: Review[] = [],
+    offline = false
+  try {
+    const { query } = await database()
+    content = (await readStore(query)).content
+    reviews = await query<Review>(
+      'select id,product,name,rating,body,reply,approved from boutique.reviews where approved order by created desc',
+    )
+  } catch (error) {
+    offline = true
+    console.error(
+      'Read-only storefront. Check the PostgreSQL connection, migrations and seed.',
+      connectionString || local()
+        ? ((error as { code?: string })?.code ?? 'Database unavailable')
+        : 'Missing DATABASE_URL',
+    )
+  }
   const { coupons, products, ...rest } = content
-  const reviews = await query<Review>(
-    'select id,product,name,rating,body,reply,approved from boutique.reviews where approved order by created desc',
-  )
   return {
     reviews,
     store: { ...rest, products: products.filter((p) => p.published) },
-    payments: canPay(),
-    notifications: canNotify(),
+    offline,
+    payments: !offline && canPay(),
+    testMode: testMode(),
+    otp: !offline && otpConfigured(),
+    notifications: !offline && canNotify(),
   }
+}
+export function testMode() {
+  return process.env.RAZORPAY_KEY_ID?.startsWith('rzp_test_') ?? false
+}
+export function otpConfigured() {
+  return Boolean(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID)
+}
+// Only an isolated local Razorpay test session may run without an SMS provider.
+export function needsPhone() {
+  return !(
+    local() &&
+    testMode() &&
+    !process.env.MSG91_AUTH_KEY &&
+    !process.env.MSG91_TEMPLATE_ID
+  )
 }
 export function canPay() {
   return Boolean(
-    process.env.RAZORPAY_KEY_ID &&
+    (testMode() ||
+      (!local() && process.env.RAZORPAY_KEY_ID?.startsWith('rzp_live_'))) &&
     process.env.RAZORPAY_KEY_SECRET &&
     process.env.RAZORPAY_WEBHOOK_SECRET &&
-    process.env.CRON_SECRET &&
-    !local(),
+    (local() || (connectionString && process.env.CRON_SECRET)) &&
+    (!needsPhone() || otpConfigured()),
   )
 }
 export function canNotify() {

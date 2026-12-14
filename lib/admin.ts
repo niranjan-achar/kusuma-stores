@@ -103,7 +103,8 @@ export async function manage(action: string, body: unknown) {
 }
 export async function upload(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-    secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+    secret =
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
   const file = (await req.formData()).get('image')
   if (!(file instanceof File) || file.size > 4000000)
     throw new Problem('Choose an image below 4 MB.')
@@ -153,7 +154,8 @@ export async function media(body: unknown) {
     })
     .parse(body)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-    secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+    secret =
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
   const bucket =
     !local() && url && secret
       ? createClient(url, secret, {

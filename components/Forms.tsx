@@ -14,6 +14,7 @@ import {
 import Image from 'next/image'
 import { useBag } from '@/lib/cart'
 import Link from 'next/link'
+import { PhoneCheck, Confirmation, type Receipt } from './Checkout'
 type Submit = FormEvent<HTMLFormElement>
 function data(e: Submit) {
   e.preventDefault()
@@ -471,10 +472,18 @@ export function Cart({
   s,
   payments,
   notifications,
+  otp,
+  testMode,
+  offline,
+  close,
 }: {
   s: PublicStore
   payments: boolean
   notifications: boolean
+  otp: boolean
+  testMode: boolean
+  offline: boolean
+  close: () => void
 }) {
   const { lines, change, clear } = useBag()
   const [code, coupon] = useState(''),
@@ -487,7 +496,22 @@ export function Cart({
     [address, fill] = useState(empty),
     [addresses, set] = useState<Address[]>([]),
     [email, contact] = useState(''),
-    [done, finish] = useState('')
+    [done, finish] = useState<Receipt>(),
+    [proof, setProof] = useState<{ phone: string; until: number }>()
+  const verified = proof?.phone === address.phone && proof.until > Date.now()
+  const smsRequired = otp || !(testMode && payments)
+  useEffect(() => {
+    if (!proof) return
+    if (address.phone !== proof.phone) {
+      setProof(undefined)
+      return
+    }
+    const timer = setTimeout(
+      () => setProof(undefined),
+      Math.max(0, proof.until - Date.now()),
+    )
+    return () => clearTimeout(timer)
+  }, [proof, address.phone])
   const { busy, note, run, say } = useAction()
   const content = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -501,7 +525,7 @@ export function Cart({
     let active = true
     price(undefined)
     say('')
-    if (lines.length)
+    if (lines.length && !offline)
       request<Quote>('quote', { lines, code })
         .then((r) => {
           if (active) price(r)
@@ -512,8 +536,9 @@ export function Cart({
     return () => {
       active = false
     }
-  }, [lines, code])
+  }, [lines, code, offline])
   useEffect(() => {
+    if (offline) return
     auth
       ?.getSession()
       .then(async ({ data }) => {
@@ -527,8 +552,8 @@ export function Cart({
         }
       })
       .catch((e) => say(message(e)))
-  }, [])
-  if (done) return <p>{done}</p>
+  }, [offline])
+  if (done) return <Confirmation order={done} close={close} />
   if (!lines.length)
     return (
       <div className="stack">
@@ -539,7 +564,14 @@ export function Cart({
       </div>
     )
   function purchase() {
-    if (!payments || !quote || busy || stage !== 'review') return
+    if (
+      !payments ||
+      !quote ||
+      busy ||
+      stage !== 'review' ||
+      (smsRequired && !verified)
+    )
+      return
     run(async () => {
       const Razorpay = await gateway()
       const order = await request<Gateway>(
@@ -554,7 +586,7 @@ export function Cart({
           total: quote.total,
         },
         true,
-      )
+      ).finally(() => setProof(undefined))
       const dialog = document.querySelector('dialog')
       dialog?.close()
       try {
@@ -566,6 +598,7 @@ export function Cart({
             amount: order.amount,
             currency: 'INR',
             name: 'Kusuma',
+            description: testMode ? 'Test order' : 'Bloomed with Love',
             prefill: {
               email,
               name: address.name,
@@ -584,19 +617,32 @@ export function Cart({
             },
             handler: async (response: object) => {
               submitted = true
+              let confirmed = false
               try {
                 await request('verify', { ...response, id: order.id })
-                finish('Thank you! Payment confirmed for order ' + order.id)
-                clear()
-                resolve()
+                confirmed = true
               } catch {
-                finish(
-                  'Payment verification pending for ' +
-                    order.id +
-                    '. Please contact the store before retrying.',
-                )
-                resolve()
+                // Auto-capture or the signed webhook can arrive after Checkout closes.
+                for (let retry = 0; retry < 4 && !confirmed; retry++) {
+                  await new Promise((resolve) => setTimeout(resolve, 1500))
+                  const state = await request<
+                    Pick<Order, 'payment' | 'status'>
+                  >('track', { id: order.id, email }).catch(() => null)
+                  confirmed =
+                    state?.payment === 'Paid' &&
+                    ['Confirmed', 'Preparing', 'Shipped', 'Delivered'].includes(
+                      state.status,
+                    )
+                }
               }
+              finish({
+                id: order.id,
+                amount: order.amount,
+                confirmed,
+                test: testMode,
+              })
+              if (confirmed) clear()
+              resolve()
             },
           }).open()
         })
@@ -676,7 +722,7 @@ export function Cart({
             </div>
           )
         })}
-      {stage === 'bag' && (
+      {stage === 'bag' && !offline && (
         <form
           className="row"
           onSubmit={(e) => {
@@ -713,7 +759,11 @@ export function Cart({
           <h3>Total {money(quote.total)}</h3>
         </div>
       )}
-      {stage === 'bag' ? (
+      {offline ? (
+        <p className="delivery-summary">
+          Checkout is temporarily unavailable. Your bag is saved on this device.
+        </p>
+      ) : stage === 'bag' ? (
         <button
           className="pill"
           onClick={() => step('delivery')}
@@ -797,11 +847,28 @@ export function Cart({
           >
             Edit bag
           </button>
+          {testMode && payments && (
+            <small>Razorpay test mode · No real money will be charged.</small>
+          )}
+          {!busy && (
+            <PhoneCheck
+              enabled={otp}
+              testing={!smsRequired}
+              phone={address.phone}
+              verified={verified}
+              onVerified={(validFor) =>
+                setProof({
+                  phone: address.phone,
+                  until: Date.now() + validFor * 1000,
+                })
+              }
+            />
+          )}
           {payments ? (
             <button
               className="pill"
               onClick={purchase}
-              disabled={!quote || busy}
+              disabled={!quote || busy || (smsRequired && !verified)}
             >
               Pay {quote && money(quote.total)} with Razorpay
             </button>

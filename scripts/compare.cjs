@@ -11,7 +11,11 @@ const fs = require('fs')
     })
     for (const width of [320, 390, 600, 768, 848, 1440, 1920]) {
       await page.setViewportSize({ width, height: 840 })
-      await page.goto('http://127.0.0.1:3100', { timeout: 120000 })
+      await page.goto(
+        (process.env.KUSUMA_PORT ? 'http://localhost:' : 'http://127.0.0.1:') +
+          Number(process.env.KUSUMA_PORT || 3100),
+        { timeout: 120000 },
+      )
       await page.waitForLoadState('networkidle')
       await page.evaluate(async () => {
         await document.fonts.ready

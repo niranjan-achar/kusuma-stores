@@ -1,5 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { canNotify, canPay, database, Query, readStore, writeStore } from './db'
+import {
+  canNotify,
+  canPay,
+  database,
+  Query,
+  readStore,
+  writeStore,
+  needsPhone,
+  local,
+} from './db'
+import { consumePhone, phoneToken } from './phone'
 import { calculate, Order, Problem, Quote, Store, money } from './model'
 import { same, sign } from './security'
 import type { checkout } from './schema'
@@ -69,14 +79,25 @@ export async function place(
 ) {
   if (!canPay()) throw new Problem('Online payments are unavailable.')
   const db = await database()
-  const order = await db.transaction((q) => reserve(q, input, customer))
+  const token = needsPhone() ? await phoneToken() : ''
+  if (local()) await expireAbandoned()
+  const order = await db.transaction(async (q) => {
+    if (needsPhone()) await consumePhone(q, input.address.phone, token)
+    return reserve(q, input, customer)
+  })
   try {
     const provider = await razor('orders', {
       amount: order.amount,
       currency: 'INR',
       receipt: order.id,
     })
-    if (!provider.id) throw Error('Missing order ID')
+    if (
+      !provider.id ||
+      provider.amount !== order.amount ||
+      provider.currency !== 'INR' ||
+      provider.receipt !== order.id
+    )
+      throw Error('Order mismatch')
     await db.query('update boutique.orders set provider=$1 where id=$2', [
       provider.id,
       order.id,
@@ -131,7 +152,11 @@ export async function capture(q: Query, id: string, payment: Payment) {
     payment.status !== 'captured'
   )
     throw new Problem('Payment has not been confirmed.')
-  if (o.payment_id === payment.id) return
+  if (o.payment_id === payment.id)
+    return (
+      o.payment === 'Paid' &&
+      ['Confirmed', 'Preparing', 'Shipped', 'Delivered'].includes(o.status)
+    )
   if (o.payment_id) throw new Problem('Payment conflict.')
   const status =
     o.status === 'Awaiting payment' ? 'Confirmed' : 'Payment exception'
@@ -140,6 +165,7 @@ export async function capture(q: Query, id: string, payment: Payment) {
     [status, payment.id, id],
   )
   await notify(q, o, status)
+  return status === 'Confirmed'
 }
 export async function verify(id: string, payment: string, signature: string) {
   const db = await database()
@@ -155,7 +181,8 @@ export async function verify(id: string, payment: string, signature: string) {
     throw new Problem('Invalid payment signature.')
   const result = await razor('payments/' + payment)
   if (result.id !== payment) throw new Problem('Payment mismatch.')
-  await db.transaction((q) => capture(q, id, result))
+  const confirmed = await db.transaction((q) => capture(q, id, result))
+  if (!confirmed) throw new Problem('Payment needs manual review.')
 }
 export async function webhook(raw: string, signature: string) {
   const secret = env.RAZORPAY_WEBHOOK_SECRET
@@ -256,13 +283,23 @@ export async function changeStatus(
   ])
   await notify(q, o, next)
 }
-export async function maintain() {
+async function expireAbandoned() {
   const db = await database()
-  await db.query('delete from boutique.limits where expires<now()')
   const expired = await db.query<Order>(
     "select id from boutique.orders where status='Awaiting payment' and created<now()-interval '30 minutes' limit 100",
   )
   for (const o of expired) await db.transaction((q) => expire(q, o.id))
+  return expired.length
+}
+export async function maintain() {
+  const db = await database()
+  await db.query('delete from boutique.limits where expires<now()')
+  await db.query('delete from boutique.phone_checks where expires<now()')
+  const expired = await expireAbandoned()
+  return { expired, attempted: await deliverNotifications() }
+}
+export async function deliverNotifications() {
+  const db = await database()
   const jobs = await db.query<{
     id: string
     order_id: string
@@ -344,5 +381,5 @@ export async function maintain() {
       }
     }),
   )
-  return { expired: expired.length, attempted: jobs.length }
+  return jobs.length
 }
