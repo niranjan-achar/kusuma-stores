@@ -32,6 +32,19 @@ const input = checkout.parse({
 })
 test('validates catalog and rejects unsafe links, invalid quantity and unpublished stock', () => {
   const store = catalog.parse(seed)
+  const legacySettings: Partial<typeof seed.settings> = { ...seed.settings }
+  delete legacySettings.phone
+  assert.equal(
+    catalog.parse({ ...seed, settings: legacySettings }).settings.phone,
+    '',
+  )
+  assert.equal(
+    catalog.safeParse({
+      ...store,
+      settings: { ...store.settings, phone: '+91 9876543210' },
+    }).success,
+    false,
+  )
   assert.equal(
     catalog.safeParse({
       ...store,
@@ -46,6 +59,22 @@ test('validates catalog and rejects unsafe links, invalid quantity and unpublish
   )
   store.products[0].published = false
   assert.throws(() => calculate(store, lines, ''))
+})
+test('loads existing stores with blank contact settings from the seed', async () => {
+  const db = await embedded()
+  const settings: typeof seed.settings = {
+    ...seed.settings,
+    email: '',
+    phone: '',
+    whatsapp: '',
+  }
+  await db.query('update boutique.store set content=$1 where id=1', [
+    JSON.stringify({ ...seed, settings }),
+  ])
+  const loaded = (await readStore(db.query)).content.settings
+  assert.equal(loaded.email, seed.settings.email)
+  assert.equal(loaded.phone, seed.settings.phone)
+  assert.equal(loaded.whatsapp, seed.settings.whatsapp)
 })
 test('Standard is the default even if gift wrap is listed first', () => {
   const product = catalog.parse(seed).products[0]

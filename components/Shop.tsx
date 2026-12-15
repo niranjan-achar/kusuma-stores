@@ -8,8 +8,10 @@ import {
   CheckCircle2,
   ChevronDown,
   Heart,
+  Mail,
   Menu,
   MessageCircle,
+  Phone,
   Search,
   ShoppingCart,
   Star,
@@ -708,10 +710,27 @@ export default function Shop({
           <div>
             <h3>Connect With Us</h3>
             <Social settings={t} />
-            {wa || (
+            {t.whatsapp ? (
+              <a
+                className="whats"
+                href={'https://wa.me/' + t.whatsapp}
+                aria-label={'Contact us on WhatsApp at +' + t.whatsapp}
+              >
+                <MessageCircle aria-hidden="true" /> WhatsApp: +{t.whatsapp}
+              </a>
+            ) : (
               <button onClick={() => open('Contact')}>Send an enquiry</button>
             )}
-            {t.email && <a href={'mailto:' + t.email}>{t.email}</a>}
+            {t.email && (
+              <a className="footer-contact" href={'mailto:' + t.email}>
+                <Mail aria-hidden="true" /> Email: {t.email}
+              </a>
+            )}
+            {t.phone && (
+              <a className="footer-contact" href={'tel:+' + t.phone}>
+                <Phone aria-hidden="true" /> Phone: +{t.phone}
+              </a>
+            )}
           </div>
           <p>{h.thanks}</p>
         </footer>

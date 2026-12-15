@@ -83,7 +83,24 @@ export async function readStore(q: Query, lock = false) {
     'select * from boutique.store where id=1' + (lock ? ' for update' : ''),
   )
   if (!result) throw Error('Store needs initial seed')
-  return result
+  const settings = result.content.settings
+  const useSeedContacts =
+    !Object.hasOwn(settings, 'phone') ||
+    !(settings.email || settings.phone || settings.whatsapp)
+  return {
+    ...result,
+    content: {
+      ...result.content,
+      settings: {
+        ...settings,
+        email: settings.email || (useSeedContacts ? seed.settings.email : ''),
+        phone: settings.phone || (useSeedContacts ? seed.settings.phone : ''),
+        whatsapp:
+          settings.whatsapp ||
+          (useSeedContacts ? seed.settings.whatsapp : ''),
+      },
+    },
+  }
 }
 export async function writeStore(q: Query, store: Store) {
   await q('update boutique.store set content=$1,version=version+1 where id=1', [

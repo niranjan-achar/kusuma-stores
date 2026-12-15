@@ -90,6 +90,15 @@ h3 {
     sans-serif;
   padding: 0.62em 1em;
 }
+.footer-contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.footer-contact svg {
+  width: 1.08em;
+  height: 1.08em;
+}
 .store {
   font-size: var(--unit);
   max-width: 1800px;

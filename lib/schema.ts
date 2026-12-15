@@ -119,6 +119,10 @@ export const catalog = z
     }),
     settings: z.object({
       email: email.or(z.literal('')),
+      phone: z
+        .string()
+        .regex(/^([1-9]\d{8,14})?$/, 'Use country code and digits only')
+        .default(''),
       whatsapp: z
         .string()
         .regex(/^([1-9]\d{8,14})?$/, 'Use country code and digits only'),

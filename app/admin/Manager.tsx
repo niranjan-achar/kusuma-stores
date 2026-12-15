@@ -22,6 +22,8 @@ import {
   ShoppingBag,
   Flower2,
   ChartNoAxesColumn,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 type Snapshot = {
   version: number
@@ -59,12 +61,21 @@ function Field({
       : '')
   const mandatory = ![
     'email',
+    'phone',
     'whatsapp',
     'instagram',
     'youtube',
     'pinterest',
     'expires',
   ].includes(name)
+  const type =
+    typeof value === 'number'
+      ? 'number'
+      : name === 'phone'
+        ? 'tel'
+        : name === 'expires'
+          ? 'date'
+          : 'text'
   if (typeof value === 'boolean')
     return (
       <label className="check">
@@ -106,13 +117,7 @@ function Field({
       ) : (
         <input
           required={mandatory}
-          type={
-            typeof value === 'number'
-              ? 'number'
-              : name === 'expires'
-                ? 'date'
-                : 'text'
-          }
+          type={type}
           min="0"
           value={value}
           onChange={(e) =>
@@ -861,6 +866,7 @@ export default function Manager({ initial }: { initial: Snapshot | null }) {
     [dirty, changed] = useState(false),
     [busy, wait] = useState(false),
     [note, say] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => {
@@ -907,12 +913,22 @@ export default function Manager({ initial }: { initial: Snapshot | null }) {
           <h1>Kusuma</h1>
           <label>
             Admin password
-            <input
-              type="password"
-              autoComplete="current-password"
-              name="password"
-              required
-            />
+            <div className="admin-password-field">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                name="password"
+                required
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((visible) => !visible)}
+              >
+                {showPassword ? <EyeOff /> : <Eye />}
+              </button>
+            </div>
           </label>
           <button className="pill" disabled={busy}>
             Sign in
@@ -997,8 +1013,8 @@ export default function Manager({ initial }: { initial: Snapshot | null }) {
           {tab === 'Settings' && (
             <>
               <p>
-                Use international digits for WhatsApp and full HTTPS links for
-                social profiles.
+                Use international digits for phone and WhatsApp, and full HTTPS
+                links for social profiles.
               </p>
               <Fields
                 row={s.settings}
