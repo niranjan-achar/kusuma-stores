@@ -19,10 +19,30 @@ const fs = require('fs')
       await page.waitForLoadState('networkidle')
       await page.evaluate(async () => {
         await document.fonts.ready
-        window.scrollTo({
-          top: document.body.scrollHeight,
-          behavior: 'instant',
-        })
+        for (const [selector, font] of [
+          ['.hero h1', 'Lora Variable'],
+          ['.hero p', 'DM Sans Variable'],
+        ]) {
+          if (
+            !getComputedStyle(
+              document.querySelector(selector),
+            ).fontFamily.includes(font) ||
+            !(await document.fonts.load('500 16px "' + font + '"', 'Kusuma'))
+              .length
+          )
+            throw Error('Font did not load: ' + font)
+        }
+        // Scroll through the whole page to load lazy images without changing markup.
+        for (
+          let top = 0;
+          top < document.body.scrollHeight;
+          top += innerHeight
+        ) {
+          window.scrollTo({ top, behavior: 'instant' })
+          await new Promise((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          )
+        }
       })
       await page.waitForLoadState('networkidle')
       await page.evaluate(() =>

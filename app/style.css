@@ -4,6 +4,8 @@
   --ink: #421421;
   --paper: #fff9f3;
   --edge: #ccb9ac;
+  --body-font: 'DM Sans Variable', 'Segoe UI', sans-serif;
+  --heading-font: 'Lora Variable', Georgia, serif;
   --blush: #f9e1e2;
   --unit: min(1vw, calc(0.46vw + 5.6px), 14px);
 }
@@ -14,10 +16,8 @@ html {
 body {
   color: var(--ink);
   background: var(--paper);
-  font:
-    15px/1.45 Baskervville,
-    Georgia,
-    serif;
+  font: 15px/1.5 var(--body-font);
+  font-optical-sizing: auto;
 }
 button,
 a,
@@ -48,7 +48,33 @@ svg {
 h1,
 h2,
 h3 {
-  line-height: 1.12;
+  font-family: var(--heading-font);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+nav,
+label,
+summary,
+.collections a {
+  font-weight: 500;
+}
+input,
+textarea,
+select {
+  font-weight: 400;
+}
+.pill,
+.added-toast {
+  font-weight: 600;
+}
+.bag h3,
+.detail h2,
+footer h3,
+.manager h3 {
+  font-family: var(--body-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 h1 {
   font-size: 2.3em;
@@ -85,9 +111,7 @@ h3 {
 }
 .whats {
   background: #23b951;
-  font:
-    0.93em Arial,
-    sans-serif;
+  font: 500 0.93em var(--body-font);
   padding: 0.62em 1em;
 }
 .footer-contact {
@@ -98,6 +122,7 @@ h3 {
 .footer-contact svg {
   width: 1.08em;
   height: 1.08em;
+  flex-shrink: 0;
 }
 .store {
   font-size: var(--unit);
@@ -284,7 +309,7 @@ nav {
   top: -0.52em;
   background: var(--wine);
   color: white;
-  font: normal 0.46em/1.5 Arial;
+  font: 600 0.46em/1.5 var(--body-font);
   border-radius: 100%;
   min-width: 1.5em;
   padding-inline: 0.2em;
@@ -318,9 +343,7 @@ nav {
   background: var(--blush);
   color: var(--wine);
   border-radius: 2rem;
-  font:
-    600 13px/1.65 Arial,
-    sans-serif;
+  font: 600 13px/1.65 var(--body-font);
   min-width: 1.5rem;
   padding-inline: 0.3rem;
 }
@@ -342,17 +365,18 @@ nav {
 }
 .hero h1 {
   font-size: 4.9em;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 .hero h2 {
+  font-weight: 400;
   font-size: 2.92em;
   margin: 0.14em 0 0.36em;
   letter-spacing: -0.026em;
 }
 .hero p {
   font-size: 1.52em;
-  line-height: 1.24;
+  line-height: 1.36;
   margin-bottom: 0.78em;
 }
 .hero .pill,
@@ -517,9 +541,8 @@ nav {
   margin: 0.55em 0.17em 0.18em;
 }
 .cards strong {
-  font:
-    600 1.28em/1.4 Georgia,
-    serif;
+  font: 650 1.28em/1.4 var(--body-font);
+  font-variant-numeric: tabular-nums;
 }
 del {
   color: #876d68;
@@ -543,9 +566,7 @@ del {
   border: 1px solid #dba2ac;
   background: var(--blush);
   color: var(--wine);
-  font:
-    600 1em/1 Georgia,
-    serif;
+  font: 600 1em/1 var(--body-font);
   font-variant-numeric: tabular-nums;
 }
 .cards .cart-action {
@@ -629,7 +650,7 @@ del {
 .about p {
   white-space: pre-line;
   font-size: 1.61em;
-  line-height: 1.32;
+  line-height: 1.48;
   margin: 0.34em 0 0.55em;
 }
 .newsletter {
@@ -1090,6 +1111,7 @@ output {
   .hero p {
     font-size: 2.45em;
     white-space: normal;
+    text-wrap: balance;
     width: 85%;
   }
   .hero .pill,
@@ -1275,16 +1297,6 @@ footer img,
   width: 90% !important;
   object-fit: fill;
   mask-image: linear-gradient(to right, transparent, black 19%);
-}
-.hero h1 {
-  letter-spacing: -0.012em;
-}
-.hero h1,
-.hero h2,
-.about h2,
-.rule,
-.collections h2 {
-  -webkit-text-stroke: 0.012em;
 }
 .collections h2 {
   z-index: 2;

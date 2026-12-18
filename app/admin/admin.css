@@ -226,8 +226,7 @@
   background: #ebf2e6;
 }
 .product-info strong {
-  font-family: Georgia, serif;
-  font-weight: 500;
+  font-weight: 600;
 }
 .product-editor .fields label:has(textarea) {
   order: 1;

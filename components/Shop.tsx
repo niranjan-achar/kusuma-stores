@@ -723,7 +723,12 @@ export default function Shop({
             )}
             {t.email && (
               <a className="footer-contact" href={'mailto:' + t.email}>
-                <Mail aria-hidden="true" /> Email: {t.email}
+                <Mail aria-hidden="true" />
+                <span>
+                  Email: {t.email.slice(0, t.email.lastIndexOf('@') + 1)}
+                  <wbr />
+                  {t.email.slice(t.email.lastIndexOf('@') + 1)}
+                </span>
               </a>
             )}
             {t.phone && (

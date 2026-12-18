@@ -1,4 +1,6 @@
-import '@fontsource/baskervville/latin-400.css'
+import '@fontsource-variable/dm-sans/wght.css'
+import '@fontsource-variable/lora/wght.css'
+import '@fontsource-variable/lora/wght-italic.css'
 import '@fontsource/great-vibes/latin-400.css'
 import './style.css'
 import { Metadata } from 'next'
